@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة الإدارة | دانة سوق Dana Souq</title>
+<link rel="icon" href="1797791536302.png" type="image/png">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif}
+  body{background:#f1f5f9;color:#0c1c3d;padding-bottom:60px}
+  header{background:#0c1c3d;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:50}
+  .tabs{display:flex;gap:8px;padding:12px 16px;max-width:900px;margin:auto;overflow-x:auto}
+  .t-btn{background:#fff;border:1px solid #cbd5e1;color:#475569;padding:9px 15px;border-radius:12px;font-weight:800;font-size:0.82rem;cursor:pointer;white-space:nowrap}
+  .t-btn.active{background:#ff5500;color:#fff;border-color:#ff5500}
+  .wrap{max-width:900px;margin:auto;padding:0 16px}
+  .card{background:#fff;border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 4px 15px rgba(0,0,0,0.04);border:1px solid #e2e8f0}
+  input,select,textarea{width:100%;padding:11px;border-radius:11px;border:1px solid #cbd5e1;margin-bottom:9px;font-size:0.85rem;outline:none}
+  .btn-main{width:100%;padding:12px;border:none;border-radius:12px;background:#0c1c3d;color:#fff;font-weight:900;font-size:0.9rem;cursor:pointer}
+  .badge{padding:3px 9px;border-radius:8px;font-size:0.72rem;font-weight:900}
+  .b-pend{background:#fef3c7;color:#d97706}
+  .b-ok{background:#dcfce7;color:#15803d}
+</style>
+</head>
+<body>
+
+<header>
+  <div style="display:flex;align-items:center;gap:10px">
+    <img src="1797791536302.png" style="width:36px;height:36px;border-radius:50%;border:2px solid #ff5500" alt="Logo">
+    <div>
+      <h2 style="font-size:1rem;font-weight:900">إدارة دانة سوق</h2>
+      <span style="font-size:0.7rem;color:#ff884d">Dana Souq Control Panel</span>
+    </div>
+  </div>
+  <a href="index.html" style="color:#fff;text-decoration:none;font-size:0.8rem;font-weight:800;background:rgba(255,255,255,0.12);padding:7px 12px;border-radius:10px">المتجر ❮</a>
+</header>
+
+<div class="tabs">
+  <button class="t-btn active" onclick="showAdmTab('add', this)">➕ إضافة منتج</button>
+  <button class="t-btn" onclick="showAdmTab('orders', this)">📦 الطلبات الواردة</button>
+  <button class="t-btn" onclick="showAdmTab('products', this)">🛍️ إدارة المنتجات</button>
+</div>
+
+<div class="wrap" id="admContent"></div>
+
+<script>
+  // ضع رابط ومفتاح مشروع Dana-Souq من Supabase هنا:
+  const DANA_SB_URL = "https://YOUR_PROJECT_ID.supabase.co";
+  const DANA_SB_KEY = "YOUR_SUPABASE_PUBLISHABLE_KEY";
+
+  const u = JSON.parse(localStorage.getItem('dana_user') || 'null');
+  if (!u || u.role !== 'admin') {
+    alert('هذه الصفحة مخصصة للإدارة فقط.');
+    location.href = 'login.html';
+  }
+
+  function showAdmTab(tab, btn) {
+    document.querySelectorAll('.t-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    const box = document.getElementById('admContent');
+
+    if (tab === 'add') {
+      box.innerHTML = `
+        <div class="card">
+          <h3 style="margin-bottom:12px;font-size:1rem">➕ نشر منتج جديد في دانة سوق</h3>
+          <input type="text" id="pStore" value="دانة سوق الرسمي" placeholder="اسم المتجر">
+          <select id="pCat">
+            <option value="electronics">تقنية وإلكترونيات 💻</option>
+            <option value="watches">ساعات وعطور ⌚</option>
+            <option value="fashion">أزياء وحقائب 🎒</option>
+            <option value="digital">خدمات ومنتجات رقمية ⚡</option>
+          </select>
+          <input type="text" id="pTitle" placeholder="اسم المنتج">
+          <input type="number" id="pPrice" placeholder="السعر الحالي ($)">
+          <input type="number" id="pOld" placeholder="السعر قبل الخصم (اختياري)">
+          <label style="font-size:0.78rem;font-weight:800;display:block;margin-bottom:4px">صورة المنتج:</label>
+          <input type="file" id="pImg" accept="image/*">
+          <button id="pubBtn" class="btn-main" onclick="publishDanaProduct()">نشر المنتج فوراً 🚀</button>
+        </div>`;
+    } else if (tab === 'orders') {
+      loadDanaOrders();
+    } else if (tab === 'products') {
+      loadDanaProductsAdmin();
+    }
+  }
+
+  function compressProdImg(file) {
+    return new Promise((resolve) => {
+      const r = new FileReader();
+      r.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          const s = Math.min(1, 600 / img.width);
+          c.width = img.width * s; c.height = img.height * s;
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          resolve(c.toDataURL('image/jpeg', 0.72));
+        };
+        img.src = e.target.result;
+      };
+      r.readAsDataURL(file);
+    });
+  }
+
+  async function publishDanaProduct() {
+    const store = document.getElementById('pStore').value.trim();
+    const cat = document.getElementById('pCat').value;
+    const title = document.getElementById('pTitle').value.trim();
+    const price = parseFloat(document.getElementById('pPrice').value);
+    const oldP = parseFloat(document.getElementById('pOld').value) || null;
+    const file = document.getElementById('pImg').files[0];
+
+    if (!title || !price) return alert('يرجى إدخال اسم المنتج والسعر.');
+    const btn = document.getElementById('pubBtn');
+    btn.disabled = true; btn.innerText = 'جاري النشر... ⏳';
+
+    try {
+      const imgData = file ? await compressProdImg(file) : '1797791536302.png';
+      await fetch(`${DANA_SB_URL}/rest/v1/dana_products`, {
+        method: 'POST',
+        headers: { 'apikey': DANA_SB_KEY, 'Authorization': 'Bearer ' + DANA_SB_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ store_name: store, category: cat, title: title, price: price, old_price: oldP, image_url: imgData, status: 'approved' })
+      });
+      alert('تم نشر المنتج في دانة سوق بنجاح! ✅');
+      showAdmTab('products');
+    } catch (e) {
+      alert('تأكد من وضع رابط ومفتاح Supabase الصحيحين.');
+    } finally {
+      btn.disabled = false; btn.innerText = 'نشر المنتج فوراً 🚀';
+    }
+  }
+
+  async function loadDanaOrders() {
+    const box = document.getElementById('admContent');
+    box.innerHTML = '<div class="card">جاري تحميل الطلبات... ⏳</div>';
+    const res = await fetch(`${DANA_SB_URL}/rest/v1/dana_orders?order=created_at.desc`, {
+      headers: { 'apikey': DANA_SB_KEY, 'Authorization': 'Bearer ' + DANA_SB_KEY }
+    });
+    const orders = await res.json();
+    if (!Array.isArray(orders) || orders.length === 0) {
+      box.innerHTML = '<div class="card">لا توجد طلبات واردة حتى الآن.</div>';
+      return;
+    }
+    box.innerHTML = orders.map(o => `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+          <b>👤 ${o.customer_name} (${o.customer_phone})</b>
+          <span class="badge ${o.status === 'delivered' ? 'b-ok' : 'b-pend'}">${o.status === 'delivered' ? 'تم التسليم ✅' : 'قيد التوصيل 🚚'}</span>
+        </div>
+        <div style="font-size:0.8rem;color:#475569;margin-bottom:6px">📍 العنوان: ${o.customer_address} | الدفع: ${o.payment_method}</div>
+        <div style="font-weight:900;color:#ff5500;margin-bottom:8px">الإجمالي: $${parseFloat(o.total_amount).toFixed(2)}</div>
+        ${o.status !== 'delivered' ? `<button onclick="markDelivered('${o.id}')" style="background:#16a34a;color:#fff;border:none;padding:8px 14px;border-radius:9px;font-weight:800;cursor:pointer">تأكيد التسليم للعميل ✅</button>` : ''}
+      </div>`).join('');
+  }
+
+  async function markDelivered(id) {
+    await fetch(`${DANA_SB_URL}/rest/v1/dana_orders?id=eq.${id}`, {
+      method: 'PATCH',
+      headers: { 'apikey': DANA_SB_KEY, 'Authorization': 'Bearer ' + DANA_SB_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'delivered' })
+    });
+    loadDanaOrders();
+  }
+
+  async function loadDanaProductsAdmin() {
+    const box = document.getElementById('admContent');
+    box.innerHTML = '<div class="card">جاري تحميل المنتجات... ⏳</div>';
+    const res = await fetch(`${DANA_SB_URL}/rest/v1/dana_products?order=created_at.desc`, {
+      headers: { 'apikey': DANA_SB_KEY, 'Authorization': 'Bearer ' + DANA_SB_KEY }
+    });
+    const prods = await res.json();
+    box.innerHTML = prods.map(p => `
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <b>${p.title}</b>
+          <div style="font-size:0.78rem;color:#64748b">🏪 ${p.store_name} • $${p.price}</div>
+        </div>
+        <button onclick="delDanaProd('${p.id}')" style="background:#fee2e2;color:#dc2626;border:none;padding:7px 12px;border-radius:9px;font-weight:800;cursor:pointer">حذف 🗑️</button>
+      </div>`).join('');
+  }
+
+  async function delDanaProd(id) {
+    if (!confirm('حذف المنتج؟')) return;
+    await fetch(`${DANA_SB_URL}/rest/v1/dana_products?id=eq.${id}`, {
+      method: 'DELETE',
+      headers: { 'apikey': DANA_SB_KEY, 'Authorization': 'Bearer ' + DANA_SB_KEY }
+    });
+    loadDanaProductsAdmin();
+  }
+
+  showAdmTab('add');
+</script>
+</body>
+</html>
