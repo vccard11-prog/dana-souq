@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تسجيل الدخول | دانة سوق Dana Souq</title>
+<link rel="icon" href="1797791536302.png" type="image/png">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif}
+  body{background:linear-gradient(135deg,#0c1c3d 0%,#162c5c 100%);color:#0c1c3d;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+  .auth-card{background:#ffffff;width:100%;max-width:410px;border-radius:24px;padding:24px 20px;box-shadow:0 20px 50px rgba(0,0,0,0.35);text-align:center}
+  .auth-logo{width:68px;height:68px;border-radius:50%;object-fit:cover;border:3px solid #ff5500;margin-bottom:10px;background:#0c1c3d}
+  h2{font-size:1.3rem;font-weight:900;color:#0c1c3d;margin-bottom:4px}
+  p{font-size:0.8rem;color:#64748b;margin-bottom:16px}
+  .role-tabs{display:flex;background:#f1f5f9;padding:4px;border-radius:14px;margin-bottom:14px}
+  .role-btn{flex:1;padding:9px;border:none;border-radius:11px;background:transparent;color:#475569;font-weight:800;font-size:0.82rem;cursor:pointer;transition:0.2s}
+  .role-btn.active{background:#0c1c3d;color:#fff;box-shadow:0 2px 8px rgba(12,28,61,0.2)}
+  input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid #cbd5e1;background:#f8fafc;margin-bottom:10px;font-size:0.86rem;outline:none;text-align:right}
+  input:focus{border-color:#ff5500;background:#fff}
+  .btn-submit{width:100%;padding:13px;border:none;border-radius:13px;background:#ff5500;color:#fff;font-weight:900;font-size:0.95rem;cursor:pointer;margin-top:4px;box-shadow:0 6px 18px rgba(255,85,0,0.35)}
+  .back-link{display:inline-block;margin-top:14px;font-size:0.8rem;color:#64748b;text-decoration:none;font-weight:800}
+</style>
+</head>
+<body>
+
+<div class="auth-card">
+  <img src="1797791536302.png" class="auth-logo" alt="Dana Souq">
+  <h2>مرحباً بك في دانة سوق</h2>
+  <p>سجّل دخولك أو أنشئ متجرك الخاص في ثوانٍ</p>
+
+  <div class="role-tabs">
+    <button type="button" class="role-btn active" id="tabBuyer" onclick="setRole('buyer')">🛍️ حساب عميل</button>
+    <button type="button" class="role-btn" id="tabSeller" onclick="setRole('seller')">🏪 حساب تاجر (متجر)</button>
+  </div>
+
+  <input type="text" id="uName" placeholder="الاسم الكامل">
+  <input type="text" id="uStoreName" placeholder="اسم متجرك التجاري (مثال: متجر النور)" style="display:none">
+  <input type="email" id="uEmail" placeholder="البريد الإلكتروني">
+  <input type="tel" id="uPhone" placeholder="رقم الهاتف / واتساب">
+
+  <button type="button" class="btn-submit" onclick="enterDanaSouq()">متابعة الدخول 🚀</button>
+  <br>
+  <a href="index.html" class="back-link">❮ العودة إلى المتجر الرئيسي</a>
+</div>
+
+<script>
+  const ADMIN_EMAIL = "vccard11@gmail.com";
+  let currentRole = 'buyer';
+
+  function setRole(role) {
+    currentRole = role;
+    document.getElementById('tabBuyer').classList.toggle('active', role === 'buyer');
+    document.getElementById('tabSeller').classList.toggle('active', role === 'seller');
+    document.getElementById('uStoreName').style.display = role === 'seller' ? 'block' : 'none';
+  }
+
+  function enterDanaSouq() {
+    const name = document.getElementById('uName').value.trim();
+    const storeName = document.getElementById('uStoreName').value.trim();
+    const email = document.getElementById('uEmail').value.trim().toLowerCase();
+    const phone = document.getElementById('uPhone').value.trim();
+
+    if (!name || !email) return alert('يرجى إدخال الاسم والبريد الإلكتروني.');
+    if (currentRole === 'seller' && !storeName) return alert('يرجى كتابة اسم متجرك التجاري.');
+
+    const userObj = {
+      name: name,
+      email: email,
+      phone: phone,
+      role: email === ADMIN_EMAIL ? 'admin' : currentRole,
+      store_name: currentRole === 'seller' ? storeName : 'عميل دانة سوق'
+    };
+
+    localStorage.setItem('dana_user', JSON.stringify(userObj));
+
+    if (userObj.role === 'admin') {
+      location.href = 'admin.html';
+    } else if (userObj.role === 'seller') {
+      location.href = 'seller.html';
+    } else {
+      location.href = 'index.html';
+    }
+  }
+</script>
+</body>
+</html>
